@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/videos">):
 }
 
 export default async function VideosPage({ params }: PageProps<"/[lang]/videos">) {
-  const { site } = await siteFor(params);
+  const { locale, site } = await siteFor(params);
   const page = site.pages.videos;
   const channel = youtubeChannel(site);
 
@@ -70,7 +70,7 @@ export default async function VideosPage({ params }: PageProps<"/[lang]/videos">
                   {site.videos.length}
                 </span>
               </div>
-              <VideoGallery videos={site.videos} labels={videoLabels(site)} channel={channel} />
+              <VideoGallery videos={site.videos} labels={videoLabels(site)} locale={locale} channel={channel} />
             </div>
           </div>
         </section>

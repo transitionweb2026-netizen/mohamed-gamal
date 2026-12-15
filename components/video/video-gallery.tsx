@@ -1,21 +1,18 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useId, useState } from "react";
 import { Clapperboard, Play, X } from "lucide-react";
+import type { Locale } from "@/i18n/config";
+import { localizeHref } from "@/i18n/config";
 import type { VideoView } from "@/lib/cms/view";
+import { videoThumb as thumbOf } from "@/lib/cms/video";
 import { Arrow } from "@/components/ui/brand";
 import { YouTubeIcon } from "@/components/ui/brand-icons";
 import { Modal } from "@/components/ui/modal";
 
 export type GalleryVideo = VideoView;
-
-/** Thumbnail: the uploaded poster, else the YouTube thumbnail. */
-function thumbOf(video: GalleryVideo): { src: string; alt: string; position?: string } | null {
-  if (video.poster) return video.poster;
-  if (video.youtubeId) return { src: `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`, alt: video.title };
-  return null;
-}
 
 interface Labels {
   watch: string;
@@ -34,12 +31,15 @@ interface Labels {
 export function VideoGallery({
   videos,
   labels,
+  locale,
   dark = false,
   channel,
   className = "mx-auto grid max-w-[1100px] gap-6 sm:grid-cols-2 lg:grid-cols-3",
 }: {
   videos: GalleryVideo[];
   labels: Labels;
+  /** For the real, crawlable /videos/[slug] href behind each card. */
+  locale: Locale;
   dark?: boolean;
   /** YouTube channel address (Social media). */
   channel?: string;
@@ -53,9 +53,15 @@ export function VideoGallery({
       <ul className={className}>
         {videos.map((video, i) => (
           <li key={video.id} className="mx-auto w-full max-w-[380px] sm:max-w-none" data-reveal style={{ "--rd": `${(i % 3) * 120}ms` } as React.CSSProperties}>
-            <button
-              type="button"
-              onClick={() => setActive(video)}
+            <Link
+              href={localizeHref(`/videos/${video.slug}`, locale)}
+              onClick={(e) => {
+                // A plain click opens the modal in place; a modified click
+                // (new tab, etc.) still goes to the real, crawlable page.
+                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                setActive(video);
+              }}
               className={`lg ${dark ? "lg--deep" : ""} lg-hover group block w-full p-2 text-start`}
               aria-haspopup="dialog"
             >
@@ -100,7 +106,7 @@ export function VideoGallery({
                   </span>
                 </span>
               </span>
-            </button>
+            </Link>
           </li>
         ))}
       </ul>

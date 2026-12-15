@@ -250,7 +250,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               }
             />
             <div className="mt-12">
-              <VideoGallery videos={featuredVideos} labels={videoLabels(site)} channel={youtubeChannel(site)} dark />
+              <VideoGallery videos={featuredVideos} labels={videoLabels(site)} locale={locale} channel={youtubeChannel(site)} dark />
             </div>
           </div>
         </section>
