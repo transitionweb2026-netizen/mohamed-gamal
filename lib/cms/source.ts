@@ -83,3 +83,12 @@ export const getPublishedSnapshot = cache(async (): Promise<CmsSnapshot> => {
 export const getSite = cache(async (locale: Locale): Promise<SiteView> =>
   buildSiteView(await getSnapshot(), locale, isLocalCms ? LOCAL_STORAGE_BASE : storagePublicBaseUrl),
 );
+
+/**
+ * Same as getSite, but published content only — for sitemap.ts and
+ * robots.ts, which (like generateStaticParams) run without a request and
+ * cannot read cookies() or draftMode().
+ */
+export const getPublishedSite = cache(async (locale: Locale): Promise<SiteView> =>
+  buildSiteView(await getPublishedSnapshot(), locale, isLocalCms ? LOCAL_STORAGE_BASE : storagePublicBaseUrl),
+);
