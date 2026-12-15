@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Eye } from "lucide-react";
 import { localeSettings, locales } from "@/i18n/config";
 import { pageMetadata, siteFor, siteOrigin } from "@/lib/cms/page";
+import { jsonLd, physicianSchema } from "@/lib/cms/schema";
 import type { Img } from "@/lib/cms/view";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -60,6 +61,7 @@ const noScriptStyles =
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { locale, site } = await siteFor(params);
   const { ui, identity, contact } = site;
+  const physician = physicianSchema(site, siteOrigin(site));
 
   return (
     <html lang={locale} dir={localeSettings[locale].dir} className={`${display.variable} ${body.variable}`} data-scroll-behavior="smooth">
@@ -67,6 +69,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <noscript>
           <style>{noScriptStyles}</style>
         </noscript>
+        {physician ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(physician) }} /> : null}
         <SiteProvider
           value={{
             locale,
