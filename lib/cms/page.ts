@@ -1,7 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isLocale, localeSettings, localizeHref, type Locale } from "@/i18n/config";
+import { defaultLocale, isLocale, localeSettings, localizeHref, type Locale } from "@/i18n/config";
 import { getSite } from "./source";
 import type { Img, PageView, SiteView } from "./view";
 
@@ -38,7 +38,7 @@ export function pageMetadata(site: SiteView, page: PageView | undefined, path: s
   return {
     ...(title ? { title } : {}),
     description,
-    alternates: { canonical, languages: { ar: localizeHref(path, "ar"), en: localizeHref(path, "en") } },
+    alternates: { canonical, languages: { ar: localizeHref(path, "ar"), en: localizeHref(path, "en"), "x-default": localizeHref(path, defaultLocale) } },
     openGraph: {
       type: extra.type ?? "website",
       locale: localeSettings[site.locale].ogLocale,

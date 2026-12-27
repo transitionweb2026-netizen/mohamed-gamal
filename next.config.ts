@@ -9,6 +9,30 @@ const supabaseHost = (() => {
   }
 })();
 
+const supabaseOrigin = supabaseHost ? `https://${supabaseHost}` : "";
+
+/**
+ * Next.js inlines its bootstrap scripts, so scripts need 'unsafe-inline'
+ * ('unsafe-eval' only for the dev server's React tooling). Frames: the
+ * YouTube players (privacy-enhanced domain) and the Google Maps embed on the
+ * contact page. Supabase: CMS images, uploads and the dashboard's API calls.
+ */
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: https://i.ytimg.com ${supabaseOrigin}`.trim(),
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${supabaseOrigin} ${supabaseHost ? `wss://${supabaseHost}` : ""}`.trim(),
+  "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.google.com https://maps.google.com",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
 const nextConfig: NextConfig = {
   // Pin the project root: a parent folder may contain another lockfile.
   turbopack: { root: __dirname },
@@ -30,6 +54,16 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+        ],
+      },
       {
         // The dashboard is never indexed or framed by other sites.
         source: "/admin/:path*",

@@ -7,10 +7,9 @@ import { getPublishedSite } from "@/lib/cms/source";
  * Built from the same `site_settings.robots_index` switch that gates every
  * page's own <meta name="robots">  (lib/cms/page.ts's pageMetadata), so this
  * file can never tell crawlers the opposite of what the pages themselves
- * say. /admin is intentionally not disallowed here: it already sends
- * `noindex, nofollow` on every response (next.config.ts's headers()), and a
- * crawler can only see that if it is actually allowed to fetch the page —
- * disallowing it would hide the noindex instead of enforcing it.
+ * say. /admin is disallowed as well; it also sends `noindex, nofollow` on
+ * every response (next.config.ts's headers()) and is linked from nowhere on
+ * the public website.
  */
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const site = await getPublishedSite(defaultLocale);
@@ -21,7 +20,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   }
 
   return {
-    rules: { userAgent: "*", allow: "/" },
+    rules: { userAgent: "*", allow: "/", disallow: "/admin" },
     sitemap: `${origin}/sitemap.xml`,
   };
 }
