@@ -2,15 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useId } from "react";
 import { Clapperboard, Play, X } from "lucide-react";
 import type { Locale } from "@/i18n/config";
-import { localizeHref } from "@/i18n/config";
+import { localizeHref, splitLocale } from "@/i18n/config";
 import type { VideoView } from "@/lib/cms/view";
 import { videoThumb as thumbOf } from "@/lib/cms/video";
 import { Arrow } from "@/components/ui/brand";
 import { YouTubeIcon } from "@/components/ui/brand-icons";
 import { Modal } from "@/components/ui/modal";
+import { isPlainClick, useHistoryModal } from "@/components/ui/use-history-modal";
 
 export type GalleryVideo = VideoView;
 
@@ -45,8 +46,16 @@ export function VideoGallery({
   channel?: string;
   className?: string;
 }) {
-  const [active, setActive] = useState<GalleryVideo | null>(null);
-  const close = useCallback(() => setActive(null), []);
+  // The player opens at the video's own page address (/{lang}/videos/{slug}); Back closes it.
+  const resolve = useCallback(
+    (pathname: string) => {
+      const m = splitLocale(pathname).path.match(/^\/videos\/([^/]+)$/);
+      return m ? videos.find((v) => v.slug === decodeURIComponent(m[1])) : null;
+    },
+    [videos],
+  );
+  const { open, show, close } = useHistoryModal({ resolve, listingUrl: localizeHref("/videos", locale), restoreOnMount: true });
+  const active = open?.item ?? null;
 
   return (
     <>
@@ -56,11 +65,10 @@ export function VideoGallery({
             <Link
               href={localizeHref(`/videos/${video.slug}`, locale)}
               onClick={(e) => {
-                // A plain click opens the modal in place; a modified click
+                // A plain click opens the player in place; a modified click
                 // (new tab, etc.) still goes to the real, crawlable page.
-                if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                e.preventDefault();
-                setActive(video);
+                if (!isPlainClick(e)) return;
+                if (show(video, localizeHref(`/videos/${video.slug}`, locale))) e.preventDefault();
               }}
               className={`lg ${dark ? "lg--deep" : ""} lg-hover group block w-full p-2 text-start`}
               aria-haspopup="dialog"
@@ -110,7 +118,7 @@ export function VideoGallery({
           </li>
         ))}
       </ul>
-      {active ? <VideoModal video={active} labels={labels} channel={channel} onClose={close} /> : null}
+      {active ? <VideoModal key={active.id} video={active} labels={labels} channel={channel} onClose={close} /> : null}
     </>
   );
 }
@@ -152,7 +160,7 @@ function VideoModal({ video, labels, channel, onClose }: { video: GalleryVideo; 
               className="absolute inset-0 h-full w-full"
               src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&rel=0&playsinline=1`}
               title={video.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
               allowFullScreen
             />
           ) : video.fileUrl ? (

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Info } from "lucide-react";
 import { locales, localizeHref } from "@/i18n/config";
-import { pageMetadata, siteFor } from "@/lib/cms/page";
+import { pageMetadata, siteFor, siteOrigin } from "@/lib/cms/page";
+import { articleSchema, breadcrumbSchema, jsonLd } from "@/lib/cms/schema";
 import { whatsappLink } from "@/lib/cms/links";
 import { getPublishedSnapshot } from "@/lib/cms/source";
 import { PageHero } from "@/components/hero/page-hero";
@@ -42,9 +43,18 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/article
   const { ui, identity, contact } = site;
   const related = site.articles.filter((a) => a.slug !== slug).slice(0, 3);
   const labels = articleLabels(site);
+  const origin = siteOrigin(site);
+  const pageUrl = new URL(localizeHref(`/articles/${slug}`, locale), origin).toString();
+  const crumbs = breadcrumbSchema([
+    { name: ui["common.home"], url: new URL(localizeHref("/", locale), origin).toString() },
+    { name: site.pages.articles?.name ?? "", url: new URL(localizeHref("/articles", locale), origin).toString() },
+    { name: article.category || article.title, url: pageUrl },
+  ]);
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(articleSchema(article, origin, pageUrl, locale)) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(crumbs) }} />
       <PageHero
         site={site}
         hero={{ eyebrow: article.category, titleLead: article.title, titleAccent: "", subtitle: article.excerpt, image: article.cover, primaryCta: null, secondaryCta: null, badges: [] }}

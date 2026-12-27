@@ -10,6 +10,7 @@ import { RichText } from "@/components/ui/rich-text";
 import { ServiceCard, ServiceFeatureCard } from "@/components/cards/service-cards";
 import { ProcessTimeline } from "@/components/sections/process-steps";
 import { FaqSection } from "@/components/sections/faq-section";
+import { ServiceModalProvider } from "@/components/services/service-modal";
 import { renderSections } from "@/components/sections/render";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/services">): Promise<Metadata> {
@@ -18,12 +19,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/services">
 }
 
 export default async function ServicesPage({ params }: PageProps<"/[lang]/services">) {
-  const { site } = await siteFor(params);
+  const { locale, site } = await siteFor(params);
   const page = site.pages.services;
   const main = site.services.filter((s) => s.featured);
   const others = site.services.filter((s) => !s.featured);
 
-  return renderSections(page, {
+  return (
+    <ServiceModalProvider services={site.services} locale={locale} close={site.ui["common.close"]}>
+      {renderSections(page, {
     hero: (hero: HeroView) => <PageHero site={site} hero={hero} crumb={page.name} />,
 
     intro: (c: ServicesIntroView) => (
@@ -84,7 +87,7 @@ export default async function ServicesPage({ params }: PageProps<"/[lang]/servic
             <SectionHeading eyebrow={c.heading.eyebrow} title={c.heading.title} text={c.heading.text} />
             <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {main.map((svc, i) => (
-                <ServiceFeatureCard key={svc.slug} service={svc} delay={(i % 3) * 110} />
+                <ServiceFeatureCard key={svc.slug} service={svc} locale={locale} delay={(i % 3) * 110} />
               ))}
             </div>
           </div>
@@ -98,7 +101,7 @@ export default async function ServicesPage({ params }: PageProps<"/[lang]/servic
             <SectionHeading eyebrow={c.heading.eyebrow} title={c.heading.title} text={c.heading.text} align="center" />
             <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {others.map((svc, i) => (
-                <ServiceCard key={svc.slug} service={svc} index={main.length + i + 1} delay={(i % 3) * 90} />
+                <ServiceCard key={svc.slug} service={svc} locale={locale} index={main.length + i + 1} delay={(i % 3) * 90} />
               ))}
             </div>
           </div>
@@ -195,5 +198,7 @@ export default async function ServicesPage({ params }: PageProps<"/[lang]/servic
     ),
 
     faq: (c: HeadingOnlyView) => (site.faqs.services.length ? <FaqSection site={site} heading={c.heading} items={site.faqs.services} className="bg-ice" /> : null),
-  });
+      })}
+    </ServiceModalProvider>
+  );
 }

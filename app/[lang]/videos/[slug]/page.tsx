@@ -6,7 +6,7 @@ import { locales, localizeHref } from "@/i18n/config";
 import { pageMetadata, siteFor, siteOrigin } from "@/lib/cms/page";
 import { getPublishedSnapshot } from "@/lib/cms/source";
 import { videoThumb } from "@/lib/cms/video";
-import { jsonLd, videoObjectSchema } from "@/lib/cms/schema";
+import { breadcrumbSchema, jsonLd, videoObjectSchema } from "@/lib/cms/schema";
 import { PageHero } from "@/components/hero/page-hero";
 import { YouTubeIcon } from "@/components/ui/brand-icons";
 import { videoLabels, youtubeChannel } from "@/components/sections/labels";
@@ -44,10 +44,16 @@ export default async function VideoPage({ params }: PageProps<"/[lang]/videos/[s
   const origin = siteOrigin(site);
   const pageUrl = new URL(localizeHref(`/videos/${slug}`, locale), origin).toString();
   const schema = videoObjectSchema(video, origin, pageUrl);
+  const crumbs = breadcrumbSchema([
+    { name: site.ui["common.home"], url: new URL(localizeHref("/", locale), origin).toString() },
+    { name: site.pages.videos?.name ?? "", url: new URL(localizeHref("/videos", locale), origin).toString() },
+    { name: video.title, url: pageUrl },
+  ]);
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} />
+      {schema ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(schema) }} /> : null}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(crumbs) }} />
       <PageHero
         site={site}
         hero={{ eyebrow: video.category, titleLead: video.title, titleAccent: "", subtitle: video.description, image: video.poster, primaryCta: null, secondaryCta: null, badges: [] }}
@@ -64,7 +70,7 @@ export default async function VideoPage({ params }: PageProps<"/[lang]/videos/[s
                 className="absolute inset-0 h-full w-full"
                 src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?rel=0&playsinline=1`}
                 title={video.title}
-                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
                 loading="lazy"
               />

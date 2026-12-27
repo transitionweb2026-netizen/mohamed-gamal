@@ -10,6 +10,8 @@ import { Arrow, BrandMark } from "@/components/ui/brand";
 import { CmsImage } from "@/components/ui/cms-image";
 import { RichText } from "@/components/ui/rich-text";
 import { ServiceMiniCard } from "@/components/cards/service-cards";
+import { serviceHref } from "@/lib/cms/links";
+import { ServiceLink, ServiceModalProvider } from "@/components/services/service-modal";
 import { ArticleCard, ArticleRow } from "@/components/cards/article-cards";
 import { VideoGallery } from "@/components/video/video-gallery";
 import { StatsBand } from "@/components/sections/stats-band";
@@ -32,7 +34,9 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const [lead, ...rest] = site.services;
   const featuredVideos = (site.videos.some((v) => v.featured) ? site.videos.filter((v) => v.featured) : site.videos).slice(0, 3);
 
-  return renderSections(site.pages.home, {
+  return (
+    <ServiceModalProvider services={site.services} locale={locale} close={ui["common.close"]}>
+      {renderSections(site.pages.home, {
     hero: (hero: HeroView) => <PageHero site={site} hero={hero} variant="home" />,
 
     ticker: () =>
@@ -143,7 +147,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               }
             />
             <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
-              <Link href={href(`/services#${lead.slug}`)} className="lg lg--ink lg-hover group relative flex min-h-[420px] flex-col justify-end overflow-hidden p-3 md:col-span-2 lg:row-span-2" data-reveal="scale">
+              <ServiceLink slug={lead.slug} href={serviceHref(lead.slug, locale)} className="lg lg--ink lg-hover group relative flex min-h-[420px] flex-col justify-end overflow-hidden p-3 md:col-span-2 lg:row-span-2" data-reveal="scale">
                 <div className="img-zoom absolute inset-0 -z-[1] overflow-hidden rounded-[inherit]">
                   <CmsImage img={lead.image} sizes="(min-width: 1024px) 640px, 100vw" />
                   <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgb(0 41 51 / 0.05), rgb(0 41 51 / 0.35) 40%, rgb(0 22 28 / 0.92)), linear-gradient(200deg, rgb(73 217 244 / 0.3), transparent 50%)" }} />
@@ -162,7 +166,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                     <Arrow size={16} />
                   </span>
                 </div>
-              </Link>
+              </ServiceLink>
               {rest.slice(0, 4).map((s, i) => (
                 <ServiceMiniCard key={s.slug} service={s} locale={locale} cta={ui["common.learnMore"]} delay={i * 90} />
               ))}
@@ -298,5 +302,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       ) : null,
 
     faq: (c: HeadingOnlyView) => (site.faqs.home.length ? <FaqSection site={site} heading={c.heading} items={site.faqs.home} /> : null),
-  });
+      })}
+    </ServiceModalProvider>
+  );
 }

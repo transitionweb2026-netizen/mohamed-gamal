@@ -2,9 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useId, useRef } from "react";
 import { CalendarDays, Clock3, Info, Sparkles, X } from "lucide-react";
+import { localizeHref, splitLocale, type Locale } from "@/i18n/config";
 import type { ArticleView } from "@/lib/cms/view";
+import { isPlainClick, useHistoryModal } from "@/components/ui/use-history-modal";
 import { RichDocView } from "@/components/ui/rich-doc";
 import { Modal } from "@/components/ui/modal";
 import { Arrow } from "@/components/ui/brand";
@@ -20,19 +22,34 @@ export interface ArticleModalLabels {
   disclaimer: string;
 }
 
-const OpenArticle = createContext<((slug: string) => void) | null>(null);
+const OpenArticle = createContext<((slug: string) => boolean) | null>(null);
 
-/** Holds the current language's articles and renders the article popup. */
-export function ArticleModalProvider({ articles, labels, children }: { articles: ModalArticle[]; labels: ArticleModalLabels; children: React.ReactNode }) {
-  const [slug, setSlug] = useState<string | null>(null);
-  const open = useCallback((s: string) => setSlug(s), []);
-  const close = useCallback(() => setSlug(null), []);
-  const article = slug ? articles.find((a) => a.slug === slug) : undefined;
+/**
+ * Holds the current language's articles and renders the article popup. The
+ * popup lives at the article's own address (/{lang}/articles/{slug}) — Back
+ * closes it — while loading that address renders the full article page.
+ */
+export function ArticleModalProvider({ articles, locale, labels, children }: { articles: ModalArticle[]; locale: Locale; labels: ArticleModalLabels; children: React.ReactNode }) {
+  const resolve = useCallback(
+    (pathname: string) => {
+      const m = splitLocale(pathname).path.match(/^\/articles\/([^/]+)$/);
+      return m ? articles.find((a) => a.slug === decodeURIComponent(m[1])) : null;
+    },
+    [articles],
+  );
+  const { open, show, close } = useHistoryModal({ resolve, listingUrl: localizeHref("/articles", locale), restoreOnMount: false });
+  const openSlug = useCallback(
+    (slug: string) => {
+      const article = articles.find((a) => a.slug === slug);
+      return article ? show(article, localizeHref(`/articles/${slug}`, locale)) : false;
+    },
+    [articles, locale, show],
+  );
 
   return (
-    <OpenArticle.Provider value={open}>
+    <OpenArticle.Provider value={openSlug}>
       {children}
-      {article ? <ArticleModal article={article} articles={articles} labels={labels} onClose={close} onSelect={setSlug} /> : null}
+      {open ? <ArticleModal article={open.item} articles={articles} labels={labels} onClose={close} onSelect={openSlug} /> : null}
     </OpenArticle.Provider>
   );
 }
@@ -48,9 +65,8 @@ export function ArticleLink({ slug, onClick, ...props }: React.ComponentProps<ty
       {...props}
       onClick={(e) => {
         onClick?.(e);
-        if (!open || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-        e.preventDefault();
-        open(slug);
+        if (!open || !isPlainClick(e)) return;
+        if (open(slug)) e.preventDefault();
       }}
     />
   );
@@ -67,7 +83,7 @@ function ArticleModal({
   articles: ModalArticle[];
   labels: ArticleModalLabels;
   onClose: () => void;
-  onSelect: (slug: string) => void;
+  onSelect: (slug: string) => boolean;
 }) {
   const titleId = useId();
   const scrollRef = useRef<HTMLDivElement>(null);

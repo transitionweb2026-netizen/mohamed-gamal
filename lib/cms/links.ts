@@ -1,3 +1,8 @@
+/** A service's own page (also the address its popup opens at): ("spine", "en") → "/en/services/spine". */
+export function serviceHref(slug: string, locale: "ar" | "en"): string {
+  return `/${locale}/services/${encodeURIComponent(slug)}`;
+}
+
 /** tel: link for a number in international digits (e.g. 201146540705). */
 export function telLink(digits: string): string {
   return digits ? `tel:+${digits}` : "#";

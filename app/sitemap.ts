@@ -33,6 +33,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   for (const locale of locales) {
+    for (const service of snapshot.services) {
+      entries.push({ url: urlFor(locale, `/services/${service.slug}`) });
+    }
     for (const article of snapshot.articles) {
       entries.push({ url: urlFor(locale, `/articles/${article.slug}`), lastModified: article.published_on ?? undefined });
     }

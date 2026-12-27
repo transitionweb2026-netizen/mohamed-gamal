@@ -51,7 +51,7 @@ export function Footer({ site }: { site: SiteView }) {
           <FooterCol title={f?.servicesTitle ?? ""}>
             {services.map((s) => (
               <li key={s.slug}>
-                <Link href={localizeHref(`/services#${s.slug}`, locale)} className="footer-link">
+                <Link href={localizeHref(`/services/${s.slug}`, locale)} className="footer-link">
                   {s.title}
                 </Link>
               </li>

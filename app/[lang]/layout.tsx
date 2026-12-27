@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Eye } from "lucide-react";
 import { localeSettings, locales } from "@/i18n/config";
 import { pageMetadata, siteFor, siteOrigin } from "@/lib/cms/page";
-import { jsonLd, physicianSchema } from "@/lib/cms/schema";
+import { jsonLd, physicianSchema, websiteSchema } from "@/lib/cms/schema";
 import type { Img } from "@/lib/cms/view";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
@@ -70,6 +70,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           <style>{noScriptStyles}</style>
         </noscript>
         {physician ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(physician) }} /> : null}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(websiteSchema(site, siteOrigin(site))) }} />
         <SiteProvider
           value={{
             locale,
@@ -92,6 +93,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           <span className="scroll-progress" aria-hidden />
           <ArticleModalProvider
             articles={site.articles}
+            locale={locale}
             labels={{ close: ui["common.close"], minRead: ui["common.minRead"], readMore: ui["common.readMore"], recommended: ui["common.recommended"], disclaimer: ui["common.disclaimer"] }}
           >
             <main id="main">{children}</main>
